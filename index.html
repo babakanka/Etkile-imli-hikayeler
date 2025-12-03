@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kayıp Patiler Köyü - İnteraktif Hikaye</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .story-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .story-header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .story-header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .story-container {
+            padding: 40px;
+        }
+
+        .media-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .media-container img,
+        .media-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .story-text {
+            font-size: 1.2em;
+            line-height: 1.8;
+            color: #333;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .choices-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .choice-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .choice-button::before {
+            content: '→';
+            position: absolute;
+            right: 30px;
+            transition: transform 0.3s ease;
+        }
+
+        .choice-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        .choice-button:hover::before {
+            transform: translateX(5px);
+        }
+
+        .choice-button:active {
+            transform: translateY(-1px);
+        }
+
+        .end-message {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 15px;
+            margin-top: 20px;
+            box-shadow: 0 10px 30px rgba(245, 87, 108, 0.3);
+        }
+
+        .end-message h2 {
+            font-size: 2em;
+            margin-bottom: 15px;
+        }
+
+        .end-message p {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+
+        .restart-button {
+            background: white;
+            color: #f5576c;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .restart-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .transition-video-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .transition-video-overlay video {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .skip-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            background: rgba(0,0,0,0.5);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 10px;
+            }
+
+            .story-header h1 {
+                font-size: 1.8em;
+            }
+
+            .story-container {
+                padding: 20px;
+            }
+
+            .media-container {
+                height: 250px;
+                border-radius: 10px;
+            }
+
+            .story-text {
+                font-size: 1em;
+                padding: 20px;
+            }
+
+            .choice-button {
+                font-size: 1em;
+                padding: 15px 20px;
+            }
+
+            .choice-button::before {
+                right: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="story-header">
+            <h1>🐾 Kayıp Patiler Köyü</h1>
+            <p>Mimi'nin Macerası</p>
+        </div>
+
+        <div class="story-container" id="storyContainer">
+            <div class="media-container" id="mediaContainer">
+                <img id="keyframeImage" style="display:none;">
+                <video id="keyframeVideo" style="display:none;" playsinline></video>
+            </div>
+            <div class="story-text" id="storyText"></div>
+            <div class="choices-container" id="choicesContainer"></div>
+        </div>
+    </div>
+
+    <div class="transition-video-overlay" id="transitionOverlay">
+        <video id="transitionVideo" autoplay playsinline></video>
+        <div class="skip-hint">Tıklayarak geç →</div>
+    </div>
+
+    <script>
+        // Story data embedded directly in the HTML
+        const storyData = {
+  "rootId": "1",
+  "nodes": {
+    "1": {
+      "id": "1",
+      "text": "Mimi, güneşli köy meydanının ortasında, büyük bir maceraya hazır bir şekilde duruyor. Fırıncı kediciğini kaybetmiş ve bahçıvan da evcil ördeğini bulamıyor! Mimi, aramaya ilk nereden başlayacağına karar vermeli. İpuçları için göletin yakınını mı yoksa rengarenk çiçek tarlalarını mı keşfetmeli?",
+      "choices": [
+        {
+          "label": "Gölet kenarını ara",
+          "to": "2",
+          "transitionVideoUrl": "https://euquhzdybpi8bw0d.public.blob.vercel-storage.com/questas/upload-EGXhUlZF53Ty2RNeK3KH3kdcH9PPAN.mp4"
+        },
+        {
+          "label": "Ayçiçeği tarlasında ara",
+          "to": "3"
+        }
+      ],
+      "keyframeDescription": "Mimi stands confidently in the village square, arms out and smiling, surrounded by cobblestone paths and flower beds. The sun shines overhead, casting soft shadows. A bakery and a garden are visible in the background, hinting at possible directions.",
+      "keyframeImageUrl": "https://euquhzdybpi8bw0d.public.blob.vercel-storage.com/questas/upload-5v2KT7Ea57T2b19U0Id6rUX5oBWthL.jpg"
+    },
+    "2": {
+      "id": "2",
+      "text": "Mimi, tembel tembel yüzen ördeklerin olduğu pırıl pırıl gölete doğru acele eder. Dikkatlice dinler ve su kenarında minik pati izleri fark eder. Belki de kedi buraya gelmiştir! Yakındaki bir ağaç hışırdar—Mimi, bakmak için ağaca tırmanmalı mı, yoksa göletin yanındaki sazlıkları mı araştırmalı?",
+      "choices": [
+        {
+          "label": "Ağaca tırman",
+          "to": "4"
+        },
+        {
+          "label": "Sazlıklara göz at",
+          "to": "5"
+        }
+      ],
+      "keyframeDescription": "Mimi kneels by the pond's edge, examining tiny paw prints in the mud. Ducks swim nearby, and a large leafy tree stands on the bank. The scene is lively and lush, with tall reeds and bright sunlight reflecting off the water.",
+      "keyframeImageUrl": "https://euquhzdybpi8bw0d.public.blob.vercel-storage.com/questas/upload-q4f07aRlXGSeOXKgjOn1lTPIZJ6ZXR.jpg"
+    },
+    "3": {
+      "id": "3",
+      "text": "Mimi, vızıldayan arıların yanındaki parlak çiçek dalgaları arasında dolaşır. Aniden, yumuşak bir vaklama sesi duyar. Bahçıvanın ördeği olabilir mi? Ses, bir ayçiçeği tarlasından geliyor gibi görünmektedir, ancak yakındaki bir alet kulübesi de şüpheli durmaktadır. Mimi aramaya ilk nereden başlayacak?",
+      "choices": [
+        {
+          "label": "Ayçiçekleri arasına bak",
+          "to": "6"
+        },
+        {
+          "label": "Alet kulübesini araştır",
+          "to": "7"
+        }
+      ],
+      "keyframeDescription": "Mimi walks through a field of colorful flowers, bending slightly to listen. Sunflowers tower over him, and a small tool shed peeks out from behind a hedge. The midday sun casts bright highlights and cheerful shadows.",
+      "keyframeImageUrl": "https://euquhzdybpi8bw0d.public.blob.vercel-storage.com/questas/upload-QSssVTpCcL7qHuzSx3yfZ2tO30eeLV.jpg"
+    },
+    "4": {
+      "id": "4",
+      "text": "Mimi sağlam ağaca tırmanır ve dalların arasına göz atar. Orada, kıvrılmış ve mırlamakta olan fırıncının kediciği duruyordur! Mimi, kediyi nazikçe aşağı indirir ve minnettar fırıncıyla onu kavuşturur. Bütün köy, günün kahramanı Mimi için neşeyle tezahürat yapar!",
+      "choices": [],
+      "keyframeDescription": "Mimi is perched on a tree branch, carefully cradling a small kitten. A joyful baker waits below, arms outstretched. The pond and village square are visible in the background, filled with cheering villagers.",
+      "keyframeImageUrl": "https://euquhzdybpi8bw0d.public.blob.vercel-storage.com/questas/upload-2YUnI4WqQwD9W0IHoL8E6e8GkHlAFW.jpg"
+    },
+    "5": {
+      "id": "5",
+      "text": "Mimi uzun sazlıkları aralar ve yalnızca zıplayıp duran bir kurbağa ailesi bulur. Kedicik hiçbir yerde görünmemektedir! Hayal kırıklığına uğramış ama yılmamış bir şekilde, Mimi köye geri döner. Bazen, her ipucu mutlu sona götürmez.",
+      "choices": [],
+      "keyframeDescription": "Mimi crouches in the reeds, looking at a group of green frogs leaping near the water's edge. The scene feels calm but a little lonely, with the pond stretching quietly behind him and no kitten in sight.",
+      "keyframeImageUrl": "https://euquhzdybpi8bw0d.public.blob.vercel-storage.com/questas/upload-Cg70rQGvR2rliRzYmOBBjpTLuA1Hij.jpg"
+    },
+    "6": {
+      "id": "6",
+      "text": "Mimi parmak uçlarında ayçiçeği tarlasına süzülür ve bahçıvanın ördeğini uzun sapların altında mutlu bir şekilde şekerleme yaparken bulur. Kıkırdayarak, Mimi ördeğe rehberlik edip bahçeye geri götürür ve burada bahçıvan teşekkür ederek ona sarılır. Bu, harika ve mutlu bir kavuşmadır!",
+      "choices": [],
+      "keyframeDescription": "Mimi gently leads a fluffy duck out from under towering sunflowers, both surrounded by golden petals. The gardener stands nearby, arms wide with joy. The field is warm and sunny, full of color and life.",
+      "keyframeImageUrl": "https://euquhzdybpi8bw0d.public.blob.vercel-storage.com/questas/upload-m7ymUsh9ob0K9t0JC23KkVApMNdOYk.jpg"
+    },
+    "7": {
+      "id": "7",
+      "text": "Alet kulübesinin içinde Mimi sadece boş saksılar ve ürkmüş bir fare bulur. Ördek hala kayıp olmalı! Mimi biraz üzülse de, elinden gelenin en iyisini yaptığını biliyor ve gülümseyerek aramaya devam edeceğine söz veriyor.",
+      "choices": [],
+      "keyframeDescription": "Mimi looks into a small, dimly lit tool shed filled with gardening pots and tools. A tiny mouse scurries past his feet, and the open door frames the bright, sunny village outside. Mimi's expression is hopeful but a little disappointed.",
+      "keyframeImageUrl": "https://euquhzdybpi8bw0d.public.blob.vercel-storage.com/questas/upload-yQ2M6UeUrFoKRbjrO6jklxrYFuevWy.jpg"
+    }
+  }
+};
+
+        let currentNodeId = null;
+
+        // Start story automatically when page loads
+        window.addEventListener('DOMContentLoaded', function() {
+            startStory();
+        });
+
+        function startStory() {
+            currentNodeId = storyData.rootId;
+            displayNode(currentNodeId);
+        }
+
+        function displayNode(nodeId) {
+            const node = storyData.nodes[nodeId];
+            if (!node) {
+                showError('Hikaye düğümü bulunamadı.');
+                return;
+            }
+
+            // Display text
+            document.getElementById('storyText').textContent = node.text;
+
+            // Display media (image or video)
+            const imgElement = document.getElementById('keyframeImage');
+            const videoElement = document.getElementById('keyframeVideo');
+            
+            imgElement.style.display = 'none';
+            videoElement.style.display = 'none';
+            videoElement.pause();
+
+            if (node.keyframeImageUrl) {
+                imgElement.src = node.keyframeImageUrl;
+                imgElement.style.display = 'block';
+            }
+
+            // Display choices
+            const choicesContainer = document.getElementById('choicesContainer');
+            choicesContainer.innerHTML = '';
+
+            if (node.choices && node.choices.length > 0) {
+                node.choices.forEach(choice => {
+                    const button = document.createElement('button');
+                    button.className = 'choice-button';
+                    button.textContent = choice.label;
+                    button.onclick = () => handleChoice(choice);
+                    choicesContainer.appendChild(button);
+                });
+            } else {
+                // End of story
+                const endDiv = document.createElement('div');
+                endDiv.className = 'end-message';
+                endDiv.innerHTML = `
+                    <h2>🎉 Hikaye Bitti!</h2>
+                    <p>Bu maceranın sonuna ulaştın.</p>
+                    <button class="restart-button" onclick="restartStory()">🔄 Baştan Başla</button>
+                `;
+                choicesContainer.appendChild(endDiv);
+            }
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleChoice(choice) {
+            // Check if there's a transition video
+            if (choice.transitionVideoUrl) {
+                playTransitionVideo(choice.transitionVideoUrl, choice.to);
+            } else {
+                // Go directly to next node
+                currentNodeId = choice.to;
+                displayNode(currentNodeId);
+            }
+        }
+
+        function playTransitionVideo(videoUrl, nextNodeId) {
+            const overlay = document.getElementById('transitionOverlay');
+            const video = document.getElementById('transitionVideo');
+            
+            video.src = videoUrl;
+            overlay.style.display = 'flex';
+            
+            video.onended = () => {
+                overlay.style.display = 'none';
+                currentNodeId = nextNodeId;
+                displayNode(currentNodeId);
+            };
+
+            // Allow skipping by clicking
+            overlay.onclick = () => {
+                video.pause();
+                overlay.style.display = 'none';
+                currentNodeId = nextNodeId;
+                displayNode(currentNodeId);
+            };
+        }
+
+        function restartStory() {
+            currentNodeId = storyData.rootId;
+            displayNode(currentNodeId);
+        }
+
+        function showError(message) {
+            const container = document.querySelector('.container');
+            container.innerHTML = `<div class="error">
+                <h2>❌ Hata</h2>
+                <p>${message}</p>
+                <button class="restart-button" onclick="location.reload()">Yeniden Dene</button>
+            </div>`;
+        }
+    </script>
+</body>
+</html>
